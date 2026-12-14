@@ -1,0 +1,169 @@
+@if (notFound()) {
+  <div class="card">
+    <app-empty-state icon="package-x" [title]="'pd.notFound' | t">
+      <a routerLink="/owner/products" class="btn-primary">{{ 'common.back' | t }}</a>
+    </app-empty-state>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a routerLink="/owner/products" class="icon-btn bg-white ring-1 ring-slate-200" [attr.aria-label]="'common.back' | t"><lucide-icon name="arrow-left" [size]="18" /></a>
+        <div>
+          <h1 class="page-title">{{ (id() ? 'pm.edit' : 'pm.new') | t }}</h1>
+          @if (id()) { <p class="page-subtitle">{{ form.controls.name.value }}</p> }
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <a routerLink="/owner/products" class="btn-outline">{{ 'common.cancel' | t }}</a>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span> }
+          @else { <lucide-icon name="check" [size]="18" /> }
+          {{ 'common.save' | t }}
+        </button>
+      </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-3">
+      <div class="space-y-6 xl:col-span-2">
+        <!-- Basic -->
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-5 font-semibold text-slate-900">{{ 'pm.basic' | t }}</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="name">{{ 'pm.name' | t }} *</label>
+              <input id="name" class="input" formControlName="name" />
+              <app-field-error [control]="form.controls.name" />
+            </div>
+            <div>
+              <label class="label" for="nameTe">{{ 'pm.nameTe' | t }}</label>
+              <input id="nameTe" class="input" formControlName="nameTe" lang="te" />
+            </div>
+            <div>
+              <label class="label" for="sku">{{ 'pm.sku' | t }} *</label>
+              <div class="relative">
+                <lucide-icon name="scan-barcode" [size]="16" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input id="sku" class="input pl-10! font-mono" formControlName="sku" />
+              </div>
+              <app-field-error [control]="form.controls.sku" />
+            </div>
+            <div>
+              <label class="label" for="unit">{{ 'pm.unit' | t }} *</label>
+              <select id="unit" class="input" formControlName="unit">
+                @for (u of units; track u) { <option [value]="u">{{ 'unit.' + u | t }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="label" for="categoryId">{{ 'common.category' | t }} *</label>
+              <select id="categoryId" class="input" formControlName="categoryId">
+                <option value="" disabled>—</option>
+                @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.emoji }} {{ c | localName }}</option> }
+              </select>
+              <app-field-error [control]="form.controls.categoryId" />
+            </div>
+            <div>
+              <label class="label" for="subcategory">{{ 'pm.subcategory' | t }}</label>
+              <input id="subcategory" class="input" formControlName="subcategory" placeholder="e.g. Tubs, Kulfi, Rice" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="description">{{ 'pm.description' | t }}</label>
+              <textarea id="description" rows="3" class="input resize-y" formControlName="description"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pricing -->
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-5 font-semibold text-slate-900">{{ 'pm.pricing' | t }}</h2>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label class="label" for="purchasePrice">{{ 'pm.purchasePrice' | t }}</label>
+              <input id="purchasePrice" type="number" min="0" step="0.01" class="input" formControlName="purchasePrice" />
+              <app-field-error [control]="form.controls.purchasePrice" />
+            </div>
+            <div>
+              <label class="label" for="sellingPrice">{{ 'pm.sellingPrice' | t }} *</label>
+              <input id="sellingPrice" type="number" min="0" step="0.01" class="input" formControlName="sellingPrice" />
+              <app-field-error [control]="form.controls.sellingPrice" />
+            </div>
+            <div>
+              <label class="label" for="discountPct">{{ 'pm.discount' | t }}</label>
+              <input id="discountPct" type="number" min="0" max="100" class="input" formControlName="discountPct" />
+              <app-field-error [control]="form.controls.discountPct" />
+            </div>
+            <div>
+              <label class="label" for="gstPct">{{ 'pm.gst' | t }}</label>
+              <select id="gstPct" class="input" formControlName="gstPct">
+                @for (g of gstRates; track g) { <option [ngValue]="g">{{ g }}%</option> }
+              </select>
+            </div>
+          </div>
+          @if (preview().belowCost) {
+            <p class="mt-3 flex items-center gap-2 text-sm font-medium text-accent-700"><lucide-icon name="triangle-alert" [size]="16" /> {{ 'val.priceBelowCost' | t }}</p>
+          }
+        </section>
+
+        <!-- Stock -->
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-5 font-semibold text-slate-900">{{ 'pm.stockSec' | t }}</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="stock">{{ 'pm.stockQty' | t }} *</label>
+              <input id="stock" type="number" min="0" step="1" class="input" formControlName="stock" />
+              <app-field-error [control]="form.controls.stock" />
+            </div>
+            <div>
+              <label class="label" for="minStock">{{ 'pm.minStock' | t }} *</label>
+              <input id="minStock" type="number" min="0" step="1" class="input" formControlName="minStock" />
+              <app-field-error [control]="form.controls.minStock" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Side column -->
+      <div class="space-y-6">
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-4 font-semibold text-slate-900">{{ 'pm.media' | t }}</h2>
+          <app-image-picker [(value)]="imageUrl" [fallbackEmoji]="form.controls.emoji.value" [uploadLabel]="'pm.upload' | t" [removeLabel]="'pm.removeImage' | t" />
+          <div class="mt-5">
+            <span class="label">{{ 'pm.emoji' | t }}</span>
+            <div class="grid grid-cols-7 gap-1.5">
+              @for (e of emojis; track e) {
+                <button type="button" class="flex aspect-square items-center justify-center rounded-lg text-xl transition hover:bg-slate-100"
+                        [class]="form.controls.emoji.value === e ? 'bg-primary-50 ring-2 ring-primary-500' : ''"
+                        (click)="form.controls.emoji.setValue(e)">{{ e }}</button>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card space-y-4 p-5 sm:p-6">
+          <label class="flex cursor-pointer items-start justify-between gap-4">
+            <span><span class="block text-sm font-semibold text-slate-800">{{ 'common.active' | t }}</span><span class="text-xs text-slate-500">{{ 'pm.activeHint' | t }}</span></span>
+            <input type="checkbox" class="peer sr-only" formControlName="active" />
+            <span class="relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-primary-600 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+          </label>
+          <label class="flex cursor-pointer items-start justify-between gap-4">
+            <span class="text-sm font-semibold text-slate-800">{{ 'pm.featured' | t }}</span>
+            <input type="checkbox" class="peer sr-only" formControlName="featured" />
+            <span class="relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-accent-500 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-400 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+          </label>
+        </section>
+
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-4 font-semibold text-slate-900">{{ 'pm.preview' | t }}</h2>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-slate-900">{{ preview().final | inr }}</span>
+            @if (preview().discount > 0) { <span class="text-slate-400 line-through">{{ preview().mrp | inr }}</span> }
+          </div>
+          <p class="mt-1 text-xs text-slate-500">{{ 'pd.inclGst' | t: { n: form.controls.gstPct.value } }}</p>
+          <div class="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
+            <span class="text-slate-600">{{ 'pm.margin' | t }}</span>
+            <span class="font-bold" [class]="preview().margin < 0 ? 'text-red-600' : 'text-primary-700'">{{ preview().margin | inr }} ({{ preview().marginPct }}%)</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </form>
+}

@@ -1,0 +1,94 @@
+<ng-template #sidebarContent let-compact="compact">
+  <div class="flex h-full flex-col">
+    <div class="flex h-16 items-center gap-2.5 border-b border-white/10 px-4">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg">
+        @if (shop()?.logoUrl) { <img [src]="shop()!.logoUrl" alt="" class="h-full w-full rounded-xl object-cover" /> }
+        @else { {{ shop()?.logoEmoji }} }
+      </span>
+      @if (!compact) {
+        <div class="min-w-0">
+          <div class="truncate text-sm font-bold text-white">{{ shop() | localName }}</div>
+          <div class="text-[11px] font-medium text-primary-200">{{ 'app.name' | t }} · {{ auth.shopId() }}</div>
+        </div>
+      }
+    </div>
+
+    <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 no-scrollbar">
+      @for (m of menu; track m.path) {
+        <a [routerLink]="['/owner', m.path]" routerLinkActive="bg-white! text-primary-800! shadow-sm"
+           class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary-50/85 transition hover:bg-white/10 hover:text-white"
+           [class.justify-center]="compact" [attr.title]="compact ? (m.key | t) : null">
+          <lucide-icon [name]="m.icon" [size]="19" class="shrink-0" />
+          @if (!compact) {
+            <span class="flex-1 truncate">{{ m.key | t }}</span>
+            @if (m.path === 'orders' && alerts().pending) {
+              <span class="rounded-full bg-accent-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ alerts().pending }}</span>
+            }
+            @if (m.path === 'inventory' && alerts().low) {
+              <span class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">{{ alerts().low }}</span>
+            }
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="border-t border-white/10 p-3">
+      <button (click)="logout()" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary-50/85 transition hover:bg-white/10 hover:text-white"
+              [class.justify-center]="compact">
+        <lucide-icon name="log-out" [size]="19" />
+        @if (!compact) { {{ 'owner.logout' | t }} }
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<div class="min-h-dvh bg-slate-50">
+  <!-- Desktop sidebar -->
+  <aside class="fixed inset-y-0 left-0 z-30 hidden bg-gradient-to-b from-primary-800 to-primary-900 transition-[width] duration-200 lg:block"
+         [class]="collapsed() ? 'w-[76px]' : 'w-64'">
+    <ng-container *ngTemplateOutlet="sidebarContent; context: { compact: collapsed() }" />
+  </aside>
+
+  <!-- Mobile sidebar -->
+  @if (mobileOpen()) {
+    <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] animate-fade-in lg:hidden" (click)="mobileOpen.set(false)">
+      <aside class="h-full w-72 bg-gradient-to-b from-primary-800 to-primary-900 shadow-lift" (click)="$event.stopPropagation()">
+        <ng-container *ngTemplateOutlet="sidebarContent; context: { compact: false }" />
+      </aside>
+    </div>
+  }
+
+  <div class="transition-[padding] duration-200" [class]="collapsed() ? 'lg:pl-[76px]' : 'lg:pl-64'">
+    <!-- Top bar -->
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/90 px-4 backdrop-blur-md sm:px-6 print:hidden">
+      <button class="icon-btn lg:hidden" (click)="mobileOpen.set(true)" aria-label="Open menu">
+        <lucide-icon name="menu" [size]="22" />
+      </button>
+      <button class="icon-btn hidden lg:inline-flex" (click)="toggleCollapse()" aria-label="Toggle sidebar">
+        <lucide-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" [size]="20" />
+      </button>
+
+      <div class="ml-auto flex items-center gap-2 sm:gap-3">
+        <a [routerLink]="['/shop', auth.shopId()]" target="_blank" class="btn-ghost btn-sm hidden sm:inline-flex">
+          <lucide-icon name="external-link" [size]="15" /> {{ 'owner.viewStore' | t }}
+        </a>
+        <app-lang-toggle [compact]="true" />
+        <a routerLink="/owner/orders" [queryParams]="{ status: 'active' }" class="icon-btn relative" [attr.aria-label]="'dash.pendingOrders' | t">
+          <lucide-icon name="bell" [size]="20" />
+          @if (alerts().pending) { <span class="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-accent-500 ring-2 ring-white"></span> }
+        </a>
+        <div class="flex items-center gap-2.5 border-l border-slate-200 pl-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">{{ initials() }}</span>
+          <div class="hidden leading-tight md:block">
+            <div class="text-sm font-semibold text-slate-800">{{ auth.user()?.name }}</div>
+            <div class="text-xs text-slate-500">{{ auth.user()?.email }}</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>

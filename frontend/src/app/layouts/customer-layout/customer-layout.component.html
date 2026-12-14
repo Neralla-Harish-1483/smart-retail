@@ -1,0 +1,86 @@
+<div class="flex min-h-dvh flex-col bg-slate-50 pb-20 md:pb-0">
+  <!-- Offer strip -->
+  <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-700 px-4 py-1.5 text-center text-xs font-medium text-white">
+    🍦 {{ 'store.offerTitle' | t }} — {{ 'store.offerText' | t }}
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
+      <a [routerLink]="base()" class="flex min-w-0 items-center gap-2.5">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-50 text-xl ring-1 ring-primary-100">
+          @if (ctx.shop()?.logoUrl) { <img [src]="ctx.shop()!.logoUrl" alt="" class="h-full w-full object-cover" /> }
+          @else { {{ ctx.shop()?.logoEmoji }} }
+        </span>
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-bold leading-tight text-slate-900 sm:text-base">{{ ctx.shop() | localName }}</span>
+          <span class="flex items-center gap-1 text-[11px] font-medium text-primary-600">
+            <span class="h-1.5 w-1.5 rounded-full bg-primary-500"></span>{{ 'store.openNow' | t }} · {{ ctx.settings()?.openingHours }}
+          </span>
+        </span>
+      </a>
+
+      <div class="hidden flex-1 md:block md:max-w-md lg:max-w-lg">
+        <app-search-bar [(value)]="search" [placeholder]="'common.searchProducts' | t" (enter)="submitSearch($event)" />
+      </div>
+
+      <nav class="ml-auto hidden items-center gap-1 lg:flex">
+        @for (n of nav.slice(0, 3); track n.key) {
+          <a [routerLink]="base(n.path)" routerLinkActive="text-primary-700! bg-primary-50" [routerLinkActiveOptions]="{ exact: n.exact }"
+             class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100">{{ n.key | t }}</a>
+        }
+      </nav>
+
+      <div class="ml-auto flex items-center gap-2 lg:ml-0">
+        <app-lang-toggle [compact]="true" />
+        <a [routerLink]="base('cart')" class="icon-btn relative bg-slate-50 ring-1 ring-slate-200" [attr.aria-label]="'nav.cart' | t">
+          <lucide-icon name="shopping-cart" [size]="20" />
+          @if (cart.count()) {
+            <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-white ring-2 ring-white animate-fade-in">
+              {{ cart.count() }}
+            </span>
+          }
+        </a>
+      </div>
+    </div>
+    <div class="px-4 pb-3 md:hidden">
+      <app-search-bar [(value)]="search" [placeholder]="'common.searchProducts' | t" (enter)="submitSearch($event)" />
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <footer class="hidden border-t border-slate-200 bg-white md:block">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-sm text-slate-500">
+      <div>
+        <div class="font-semibold text-slate-700">{{ ctx.shop() | localName }}</div>
+        <div>{{ ctx.settings()?.address }} · {{ ctx.settings()?.phone }}</div>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="text-xs">{{ 'common.demoNote' | t }}</span>
+        <a routerLink="/owner/login" class="font-medium text-primary-700 hover:underline">{{ 'nav.ownerLogin' | t }}</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+    <div class="grid grid-cols-4">
+      @for (n of nav; track n.key) {
+        <a [routerLink]="base(n.path)" routerLinkActive="text-primary-700!" [routerLinkActiveOptions]="{ exact: n.exact }"
+           #rla="routerLinkActive"
+           class="relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-slate-500 transition">
+          <span class="relative">
+            <lucide-icon [name]="n.icon" [size]="22" [strokeWidth]="rla.isActive ? 2.4 : 1.8" />
+            @if (n.path === 'cart' && cart.count()) {
+              <span class="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white">{{ cart.count() }}</span>
+            }
+          </span>
+          {{ n.key | t }}
+        </a>
+      }
+    </div>
+  </nav>
+</div>

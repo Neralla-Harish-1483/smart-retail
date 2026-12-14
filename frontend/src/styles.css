@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Smart Retail design system
+   Primary: professional green · Accent: orange for offers/CTAs
+   ============================================================ */
+@theme {
+  --font-sans: "Inter", "Noto Sans Telugu", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary-50: #ecfdf3;
+  --color-primary-100: #d1fadf;
+  --color-primary-200: #a6f4c5;
+  --color-primary-300: #6ce9a6;
+  --color-primary-400: #32d583;
+  --color-primary-500: #12b76a;
+  --color-primary-600: #039855;
+  --color-primary-700: #027a48;
+  --color-primary-800: #05603a;
+  --color-primary-900: #054f31;
+
+  --color-accent-50: #fff6ed;
+  --color-accent-100: #ffead5;
+  --color-accent-200: #fddcab;
+  --color-accent-300: #feb273;
+  --color-accent-400: #fd853a;
+  --color-accent-500: #fb6514;
+  --color-accent-600: #ec4a0a;
+  --color-accent-700: #c4320a;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lift: 0 12px 24px -6px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-slide-up: slide-up 0.25s ease-out;
+  --animate-slide-in-right: slide-in-right 0.25s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+  :lang(te) body, body.lang-te { line-height: 1.6; }
+  lucide-icon, lucide-angular { display: inline-flex; }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
+  }
+  .btn, .btn-primary, .btn-accent, .btn-outline, .btn-ghost, .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+      transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+      disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98];
+  }
+  .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
+  .btn-primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500 shadow-sm;
+  }
+  .btn-accent {
+    @apply bg-accent-500 text-white hover:bg-accent-600 focus-visible:ring-accent-400 shadow-sm;
+  }
+  .btn-outline {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400;
+  }
+  .btn-ghost {
+    @apply text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-400;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition
+      hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+  .input {
+    @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800
+      placeholder:text-slate-400 transition focus:border-primary-500 focus:outline-none focus:ring-4
+      focus:ring-primary-100 disabled:bg-slate-100;
+  }
+  .input.ng-invalid.ng-touched { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
+  .field-error { @apply mt-1 text-xs font-medium text-red-600; }
+
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+
+  .chip {
+    @apply inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm
+      font-medium text-slate-600 transition hover:border-primary-300 hover:text-primary-700;
+  }
+  .chip-active { @apply border-primary-600 bg-primary-600 text-white hover:text-white; }
+
+  .table-wrap { @apply overflow-x-auto; }
+  .table { @apply w-full text-left text-sm; }
+  .table thead th {
+    @apply bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap;
+  }
+  .table tbody td { @apply border-t border-slate-100 px-4 py-3 align-middle; }
+  .table tbody tr { @apply transition hover:bg-slate-50/70; }
+
+  .page-title { @apply text-2xl font-bold tracking-tight text-slate-900; }
+  .page-subtitle { @apply mt-1 text-sm text-slate-500; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+}
+
+/* ---------- Print: only the receipt ---------- */
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 80mm !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}
+
+/* lucide-angular copies host classes onto the inner <svg>; keep layout classes on the host only. */
+lucide-icon > svg, lucide-angular > svg {
+  position: static !important;
+  translate: none !important;
+  transform: none !important;
+  inset: auto !important;
+  margin: 0 !important;
+}

@@ -1,0 +1,158 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="page-title">{{ 'dash.greeting' | t: { name: firstName() } }}</h1>
+      <p class="page-subtitle">{{ 'dash.subtitle' | t }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-medium" role="tablist">
+        @for (r of ranges; track r.key) {
+          <button role="tab" [attr.aria-selected]="range() === r.key" class="rounded-lg px-3 py-1.5 transition"
+                  [class]="range() === r.key ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                  (click)="range.set(r.key)">{{ r.label | t }}</button>
+        }
+      </div>
+      <a routerLink="/owner/pos" class="btn-accent"><lucide-icon name="receipt" [size]="16" /> {{ 'dash.newPos' | t }}</a>
+    </div>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
+    @for (s of stats(); track s.key) {
+      <a [routerLink]="s.link" [queryParams]="s.query" class="card group p-4 transition hover:-translate-y-0.5 hover:shadow-lift sm:p-5">
+        <div class="flex items-start justify-between">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ tones[s.tone] }}">
+            <lucide-icon [name]="s.icon" [size]="20" />
+          </span>
+          <lucide-icon name="arrow-up-right" [size]="16" class="text-slate-300 transition group-hover:text-primary-600" />
+        </div>
+        <div class="mt-4 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{{ s.value }}</div>
+        <div class="mt-0.5 text-xs font-medium text-slate-500 sm:text-sm">{{ s.key | t }}</div>
+        @if (s.hint) {
+          <div class="mt-2 truncate text-[11px] font-medium text-slate-400">
+            @switch (s.hint) {
+              @case ('dash.ordersToday') { {{ 'dash.ordersToday' | t: { n: summary().todayOrders } }} }
+              @case ('dash.avgOrder') { {{ 'dash.avgOrder' | t }}: {{ summary().avgOrder | inr }} }
+              @default { {{ s.hint | t }} }
+            }
+          </div>
+        }
+      </a>
+    }
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-3">
+    <!-- Sales chart -->
+    <section class="card p-5 sm:p-6 xl:col-span-2">
+      <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="font-semibold text-slate-900">{{ 'dash.salesChart' | t }}</h2>
+          <p class="text-sm text-slate-500">{{ rangeLabel() | t }}</p>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-extrabold text-slate-900">{{ summary().revenue | inr }}</div>
+          <div class="text-xs text-slate-500">{{ summary().orders }} {{ 'rep.orders' | t }} · {{ 'dash.unpaid' | t: { n: summary().unpaid } }}</div>
+        </div>
+      </div>
+      @if (summary().revenue > 0) {
+        <app-bar-chart class="h-64" [data]="series()" [highlight]="range() === 'today' ? -1 : series().length - 1" />
+      } @else {
+        <app-empty-state icon="chart-column" [title]="'dash.noSales' | t" />
+      }
+    </section>
+
+    <!-- Top products -->
+    <section class="card p-5 sm:p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="font-semibold text-slate-900">{{ 'dash.topSelling' | t }}</h2>
+        <a routerLink="/owner/reports" class="text-sm font-semibold text-primary-700 hover:underline">{{ 'common.viewAll' | t }}</a>
+      </div>
+      @if (top().length) {
+        <ul class="space-y-4">
+          @for (p of top(); track p.productId; let i = $index) {
+            <li>
+              <a [routerLink]="['/owner/products', p.productId]" class="flex items-center gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-2xl">{{ p.emoji }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center justify-between gap-2">
+                    <span class="truncate text-sm font-semibold text-slate-800">{{ p | localName }}</span>
+                    <span class="shrink-0 text-sm font-bold text-slate-900">{{ p.revenue | inr }}</span>
+                  </span>
+                  <span class="mt-1.5 flex items-center gap-2">
+                    <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <span class="block h-full rounded-full" [class]="i === 0 ? 'bg-accent-500' : 'bg-primary-500'" [style.width.%]="(p.qty / topMax()) * 100"></span>
+                    </span>
+                    <span class="shrink-0 text-xs text-slate-500">{{ 'dash.sold' | t: { n: p.qty } }}</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="package" [title]="'dash.noSales' | t" />
+      }
+    </section>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-3">
+    <!-- Recent orders -->
+    <section class="card overflow-hidden xl:col-span-2">
+      <div class="flex items-center justify-between px-5 py-4 sm:px-6">
+        <h2 class="font-semibold text-slate-900">{{ 'dash.recentOrders' | t }}</h2>
+        <a routerLink="/owner/orders" class="text-sm font-semibold text-primary-700 hover:underline">{{ 'common.viewAll' | t }}</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>{{ 'om.orderId' | t }}</th><th>{{ 'om.customer' | t }}</th><th>{{ 'common.items' | t }}</th><th>{{ 'om.amount' | t }}</th><th>{{ 'om.payment' | t }}</th><th>{{ 'common.status' | t }}</th></tr>
+          </thead>
+          <tbody>
+            @for (o of recent(); track o.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/owner/orders']" [queryParams]="{ open: o.id }" class="font-mono font-semibold text-primary-700 hover:underline">{{ o.number }}</a>
+                  <div class="text-xs text-slate-400">{{ o.createdAt | when: 'relative' }}</div>
+                </td>
+                <td class="whitespace-nowrap">{{ o.customerName || ('om.walkIn' | t) }}</td>
+                <td>{{ o.items.length }}</td>
+                <td class="font-semibold whitespace-nowrap">{{ o.grandTotal | inr }}</td>
+                <td><span class="text-slate-600">{{ 'pay.' + o.paymentMethod | t }}</span></td>
+                <td><app-status-badge [status]="o.status" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Low stock -->
+    <section class="card p-5 sm:p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="flex items-center gap-2 font-semibold text-slate-900">
+          <lucide-icon name="triangle-alert" [size]="18" class="text-accent-500" /> {{ 'dash.lowStockList' | t }}
+        </h2>
+        <a routerLink="/owner/inventory" [queryParams]="{ filter: 'low' }" class="text-sm font-semibold text-primary-700 hover:underline">{{ 'common.viewAll' | t }}</a>
+      </div>
+      @if (lowStock().length) {
+        <ul class="divide-y divide-slate-100">
+          @for (p of lowStock(); track p.id) {
+            <li class="flex items-center gap-3 py-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-xl">{{ p.emoji }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-slate-800">{{ p | localName }}</span>
+                <span class="text-xs text-slate-500">{{ 'inv.min' | t }}: {{ p.minStock }}</span>
+              </span>
+              <span class="badge" [class]="p.stock === 0 ? 'bg-red-50 text-red-700' : 'bg-accent-50 text-accent-700'">
+                {{ p.stock === 0 ? ('common.outOfStock' | t) : p.stock + ' ' + ('unit.' + p.unit | t) }}
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="circle-check" [title]="'common.inStock' | t" />
+      }
+    </section>
+  </div>
+</div>

@@ -1,0 +1,148 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="page-title">{{ 'inv.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'inv.subtitle' | t }}</p>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <button class="card p-4 text-left transition hover:shadow-lift sm:p-5" (click)="tab.set('stock'); setFilter(stockFilter, '')">
+      <div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><lucide-icon name="package" [size]="20" /></span>
+        <div><div class="text-2xl font-extrabold">{{ summary().skus }}</div><div class="text-xs text-slate-500">{{ 'dash.totalProducts' | t }}</div></div></div>
+    </button>
+    <div class="card p-4 sm:p-5">
+      <div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600"><lucide-icon name="indian-rupee" [size]="20" /></span>
+        <div><div class="text-2xl font-extrabold">{{ summary().value | inr }}</div><div class="text-xs text-slate-500">{{ 'inv.stockValue' | t }}</div></div></div>
+    </div>
+    <button class="card p-4 text-left transition hover:shadow-lift sm:p-5" (click)="tab.set('stock'); setFilter(stockFilter, 'low')">
+      <div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-50 text-accent-600"><lucide-icon name="triangle-alert" [size]="20" /></span>
+        <div><div class="text-2xl font-extrabold">{{ summary().low }}</div><div class="text-xs text-slate-500">{{ 'dash.lowStock' | t }}</div></div></div>
+    </button>
+    <button class="card p-4 text-left transition hover:shadow-lift sm:p-5" (click)="tab.set('stock'); setFilter(stockFilter, 'out')">
+      <div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600"><lucide-icon name="package-x" [size]="20" /></span>
+        <div><div class="text-2xl font-extrabold">{{ summary().out }}</div><div class="text-xs text-slate-500">{{ 'inv.outOfStock' | t }}</div></div></div>
+    </button>
+  </div>
+
+  <app-data-table>
+    <div table-toolbar class="flex flex-col gap-3 border-b border-slate-100 p-4 md:flex-row md:items-center">
+      <div class="inline-flex w-fit rounded-xl bg-slate-100 p-1 text-sm font-medium">
+        <button class="rounded-lg px-4 py-1.5 transition" [class]="tab() === 'stock' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'" (click)="tab.set('stock')">{{ 'inv.current' | t }}</button>
+        <button class="rounded-lg px-4 py-1.5 transition" [class]="tab() === 'history' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'" (click)="tab.set('history')">{{ 'inv.history' | t }}</button>
+      </div>
+      <div class="flex flex-1 gap-2 md:justify-end">
+        <div class="flex-1 md:max-w-xs"><app-search-bar [value]="q()" (valueChange)="setFilter(q, $event)" [placeholder]="'common.searchProducts' | t" /></div>
+        @if (tab() === 'stock') {
+          <select class="input w-auto! py-2!" [value]="stockFilter()" (change)="setFilter(stockFilter, $any($event.target).value)">
+            <option value="">{{ 'pm.allStock' | t }}</option>
+            <option value="low">{{ 'dash.lowStock' | t }}</option>
+            <option value="out">{{ 'common.outOfStock' | t }}</option>
+          </select>
+        } @else {
+          <select class="input w-auto! py-2!" [value]="typeFilter()" (change)="setFilter(typeFilter, $any($event.target).value)">
+            <option value="">{{ 'common.all' | t }}</option>
+            @for (t of moveTypes; track t) { <option [value]="t">{{ 'mv.' + t | t }}</option> }
+          </select>
+        }
+      </div>
+    </div>
+
+    @if (tab() === 'stock') {
+      @if (pagedRows().length) {
+        <table class="table">
+          <thead><tr><th>{{ 'pm.name' | t }}</th><th>{{ 'common.category' | t }}</th><th class="text-right">{{ 'common.stock' | t }}</th><th class="text-right">{{ 'inv.min' | t }}</th><th>{{ 'common.status' | t }}</th><th class="text-right">{{ 'common.actions' | t }}</th></tr></thead>
+          <tbody>
+            @for (p of pagedRows(); track p.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/owner/products', p.id]" class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-xl">{{ p.emoji }}</span>
+                    <span class="min-w-0"><span class="block max-w-[240px] truncate font-semibold text-slate-800 hover:text-primary-700">{{ p | localName }}</span><span class="font-mono text-xs text-slate-400">{{ p.sku }}</span></span>
+                  </a>
+                </td>
+                <td class="whitespace-nowrap text-slate-600">{{ categoryName(p.categoryId) }}</td>
+                <td class="text-right">
+                  <span class="text-base font-bold" [class]="p.stock <= 0 ? 'text-red-600' : p.stock <= p.minStock ? 'text-accent-600' : 'text-slate-900'">{{ p.stock }}</span>
+                  <span class="text-xs text-slate-400"> {{ 'unit.' + p.unit | t }}</span>
+                  <div class="ml-auto mt-1 h-1 w-20 overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full" [class]="p.stock <= 0 ? 'bg-red-500' : p.stock <= p.minStock ? 'bg-accent-500' : 'bg-primary-500'" [style.width.%]="Math.min(100, (p.stock / Math.max(1, p.minStock * 3)) * 100)"></div>
+                  </div>
+                </td>
+                <td class="text-right text-slate-600">{{ p.minStock }}</td>
+                <td>
+                  @if (p.stock <= 0) { <span class="badge bg-red-50 text-red-700">{{ 'common.outOfStock' | t }}</span> }
+                  @else if (p.stock <= p.minStock) { <span class="badge bg-accent-50 text-accent-700">{{ 'dash.lowStock' | t }}</span> }
+                  @else { <span class="badge bg-primary-50 text-primary-700">{{ 'common.inStock' | t }}</span> }
+                </td>
+                <td>
+                  <div class="flex justify-end gap-1">
+                    <button class="btn-outline btn-sm text-primary-700!" (click)="openMove(p, 'IN')"><lucide-icon name="plus" [size]="14" /> <span class="hidden xl:inline">{{ 'inv.stockIn' | t }}</span></button>
+                    <button class="btn-outline btn-sm text-red-600!" (click)="openMove(p, 'OUT')"><lucide-icon name="minus" [size]="14" /> <span class="hidden xl:inline">{{ 'inv.stockOut' | t }}</span></button>
+                    <button class="btn-outline btn-sm" (click)="openMove(p, 'ADJUST')"><lucide-icon name="sliders-horizontal" [size]="14" /> <span class="hidden xl:inline">{{ 'inv.adjust' | t }}</span></button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-empty-state icon="search-x" [title]="'common.noResults' | t" />
+      }
+    } @else {
+      @if (pagedHistory().length) {
+        <table class="table">
+          <thead><tr><th>{{ 'common.date' | t }}</th><th>{{ 'pm.name' | t }}</th><th>{{ 'inv.type' | t }}</th><th class="text-right">{{ 'inv.change' | t }}</th><th class="text-right">{{ 'inv.balance' | t }}</th><th>{{ 'inv.note' | t }}</th></tr></thead>
+          <tbody>
+            @for (m of pagedHistory(); track m.id) {
+              <tr>
+                <td class="whitespace-nowrap text-slate-600">{{ m.createdAt | when }}</td>
+                <td class="whitespace-nowrap">{{ m.product?.emoji }} {{ m.product ? (m.product | localName) : '—' }}</td>
+                <td><app-movement-badge [type]="m.type" /></td>
+                <td class="text-right font-semibold" [class]="m.qty < 0 ? 'text-red-600' : 'text-primary-700'">{{ m.qty > 0 ? '+' : '' }}{{ m.qty }}</td>
+                <td class="text-right">{{ m.balance }}</td>
+                <td class="max-w-[220px] truncate text-slate-500">{{ m.note }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-empty-state icon="history" [title]="'common.noResults' | t" />
+      }
+    }
+    @if (tab() === 'stock') {
+      <app-pagination table-footer [(page)]="page" [pageSize]="pageSize" [total]="rows().length" />
+    } @else {
+      <app-pagination table-footer [(page)]="histPage" [pageSize]="pageSize" [total]="history().length" />
+    }
+  </app-data-table>
+</div>
+
+<app-modal [open]="!!target()" [title]="'inv.adjustTitle' | t: { name: target() ? (target() | localName) : '' }"
+           [subtitle]="('inv.current' | t) + ': ' + (target()?.stock ?? 0)" (closed)="target.set(null)">
+  <form [formGroup]="moveForm" (ngSubmit)="saveMove()" id="moveForm" class="space-y-4" novalidate>
+    <div class="grid grid-cols-3 gap-2">
+      @for (opt of [{ t: 'IN', k: 'inv.stockIn', i: 'plus' }, { t: 'OUT', k: 'inv.stockOut', i: 'minus' }, { t: 'ADJUST', k: 'inv.adjust', i: 'sliders-horizontal' }]; track opt.t) {
+        <button type="button" class="flex flex-col items-center gap-1 rounded-xl border p-3 text-sm font-medium transition"
+                [class]="moveForm.controls.type.value === opt.t ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                (click)="setType($any(opt.t))">
+          <lucide-icon [name]="opt.i" [size]="18" /> {{ opt.k | t }}
+        </button>
+      }
+    </div>
+    <div>
+      <label class="label" for="mqty">{{ (moveForm.controls.type.value === 'ADJUST' ? 'inv.countedQty' : 'inv.qty') | t }} *</label>
+      <input id="mqty" type="number" min="0" step="1" class="input text-lg font-semibold" formControlName="qty" />
+      <app-field-error [control]="moveForm.controls.qty" />
+    </div>
+    <div>
+      <label class="label" for="mnote">{{ 'inv.note' | t }}</label>
+      <input id="mnote" class="input" formControlName="note" [placeholder]="'inv.notePh' | t" />
+    </div>
+    <div class="rounded-xl p-3 text-sm font-medium" [class]="newBalance() < 0 ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-700'">
+      {{ newBalance() < 0 ? ('inv.insufficient' | t) : ('inv.newBalance' | t: { n: newBalance() }) }}
+    </div>
+  </form>
+  <div modal-footer class="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+    <button type="button" class="btn-outline" (click)="target.set(null)">{{ 'common.cancel' | t }}</button>
+    <button type="submit" form="moveForm" class="btn-primary" [disabled]="saving() || newBalance() < 0">{{ 'common.save' | t }}</button>
+  </div>
+</app-modal>

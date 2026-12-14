@@ -1,0 +1,110 @@
+<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+  <a [routerLink]="['/shop', ctx.shopId(), 'cart']" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-primary-700">
+    <lucide-icon name="arrow-left" [size]="16" /> {{ 'nav.cart' | t }}
+  </a>
+  <h1 class="page-title mb-6">{{ 'co.title' | t }}</h1>
+
+  @if (cart.rows().length) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="grid gap-6 lg:grid-cols-[1fr_380px]" novalidate>
+      <div class="space-y-6">
+        <!-- Details -->
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-4 flex items-center gap-2 font-semibold text-slate-900">
+            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">1</span>{{ 'co.details' | t }}
+          </h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="name">{{ 'co.name' | t }} *</label>
+              <input id="name" class="input" formControlName="name" autocomplete="name" />
+              <app-field-error [control]="form.controls.name" />
+            </div>
+            <div>
+              <label class="label" for="mobile">{{ 'co.mobile' | t }} *</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-500">+91</span>
+                <input id="mobile" class="input pl-12!" formControlName="mobile" inputmode="numeric" maxlength="10" autocomplete="tel-national" />
+              </div>
+              <app-field-error [control]="form.controls.mobile" />
+            </div>
+          </div>
+          <div class="mt-5">
+            <span class="label">{{ 'co.orderType' | t }}</span>
+            <div class="grid grid-cols-3 gap-2">
+              @for (t of orderTypes; track t) {
+                <label class="cursor-pointer">
+                  <input type="radio" class="peer sr-only" formControlName="orderType" [value]="t" />
+                  <span class="flex h-full items-center justify-center rounded-xl border border-slate-200 px-2 py-2.5 text-center text-sm font-medium text-slate-600 transition peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500">
+                    {{ 'otype.' + t | t }}
+                  </span>
+                </label>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Payment -->
+        <section class="card p-5 sm:p-6">
+          <h2 class="mb-4 flex items-center gap-2 font-semibold text-slate-900">
+            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">2</span>{{ 'co.payment' | t }}
+          </h2>
+          <div class="space-y-2.5">
+            @for (m of methods; track m.key) {
+              <label class="block cursor-pointer">
+                <input type="radio" class="peer sr-only" formControlName="paymentMethod" [value]="m.key" />
+                <span class="flex items-center gap-4 rounded-xl border border-slate-200 p-4 transition peer-checked:border-primary-600 peer-checked:bg-primary-50/60 peer-checked:ring-1 peer-checked:ring-primary-600 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500">
+                  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary-700 ring-1 ring-slate-200">
+                    <lucide-icon [name]="m.icon" [size]="22" />
+                  </span>
+                  <span class="flex-1">
+                    <span class="block font-semibold text-slate-800">{{ 'pay.' + m.key | t }}</span>
+                    <span class="text-xs text-slate-500">{{ m.hint | t }}</span>
+                  </span>
+                  <span class="h-5 w-5 rounded-full border-2 border-slate-300 transition"
+                        [class]="form.controls.paymentMethod.value === m.key ? 'border-[6px]! border-primary-600!' : ''"></span>
+                </span>
+              </label>
+            }
+          </div>
+          <p class="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-800">
+            <lucide-icon name="info" [size]="16" class="mt-px shrink-0" /> {{ 'co.demoPayment' | t }}
+          </p>
+        </section>
+      </div>
+
+      <!-- Summary -->
+      <aside class="space-y-3 lg:sticky lg:top-24 lg:h-fit">
+        <div class="card p-5">
+          <h2 class="mb-4 font-semibold text-slate-900">{{ 'cart.summary' | t }}</h2>
+          <ul class="mb-4 max-h-64 space-y-3 overflow-y-auto pr-1">
+            @for (r of cart.rows(); track r.product.id) {
+              <li class="flex items-center gap-3 text-sm">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-xl">{{ r.product.emoji }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium text-slate-800">{{ r.product | localName }}</span>
+                  <span class="text-xs text-slate-500">{{ r.qty }} × {{ unit(r.product) | inr }}</span>
+                </span>
+                <span class="font-semibold">{{ unit(r.product) * r.qty | inr }}</span>
+              </li>
+            }
+          </ul>
+          <div class="border-t border-slate-100 pt-4"><app-order-summary [totals]="cart.totals()" [plain]="true" /></div>
+        </div>
+        <button type="submit" class="btn-accent w-full py-3.5! text-base" [disabled]="stage() !== 'idle'">
+          @if (stage() === 'idle') {
+            <lucide-icon name="lock" [size]="18" /> {{ 'co.placeOrder' | t }} · {{ cart.totals().grandTotal | inr }}
+          } @else {
+            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+            {{ (stage() === 'paying' ? 'co.processing' : 'co.placing') | t }}
+          }
+        </button>
+        <p class="text-center text-xs text-slate-500">{{ 'co.notes' | t }}</p>
+      </aside>
+    </form>
+  } @else {
+    <div class="card">
+      <app-empty-state icon="shopping-cart" [title]="'cart.empty' | t" [text]="'cart.emptyText' | t">
+        <a [routerLink]="['/shop', ctx.shopId(), 'products']" class="btn-primary">{{ 'cart.continue' | t }}</a>
+      </app-empty-state>
+    </div>
+  }
+</div>

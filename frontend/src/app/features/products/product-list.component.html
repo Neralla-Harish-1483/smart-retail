@@ -1,0 +1,105 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="page-title">{{ 'pm.title' | t }}</h1>
+      <p class="page-subtitle">{{ 'pm.subtitle' | t }}</p>
+    </div>
+    <a routerLink="/owner/products/new" class="btn-primary"><lucide-icon name="plus" [size]="18" /> {{ 'pm.add' | t }}</a>
+  </div>
+
+  <app-data-table>
+    <div table-toolbar class="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center">
+      <div class="lg:w-80"><app-search-bar [value]="q()" (valueChange)="setFilter(q, $event)" [placeholder]="'common.searchProducts' | t" /></div>
+      <div class="grid grid-cols-3 gap-2 lg:ml-auto lg:flex">
+        <select class="input py-2!" [value]="category()" (change)="setFilter(category, $any($event.target).value)" [attr.aria-label]="'common.category' | t">
+          <option value="">{{ 'common.all' | t }} – {{ 'common.category' | t }}</option>
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c | localName }}</option> }
+        </select>
+        <select class="input py-2!" [value]="status()" (change)="setFilter(status, $any($event.target).value)" [attr.aria-label]="'common.status' | t">
+          <option value="">{{ 'pm.allStatus' | t }}</option>
+          <option value="active">{{ 'common.active' | t }}</option>
+          <option value="inactive">{{ 'common.inactive' | t }}</option>
+        </select>
+        <select class="input py-2!" [value]="stock()" (change)="setFilter(stock, $any($event.target).value)" [attr.aria-label]="'common.stock' | t">
+          <option value="">{{ 'pm.allStock' | t }}</option>
+          <option value="low">{{ 'dash.lowStock' | t }}</option>
+          <option value="out">{{ 'common.outOfStock' | t }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (selected().size) {
+      <div class="flex flex-wrap items-center gap-2 border-b border-primary-100 bg-primary-50 px-4 py-2.5 text-sm animate-fade-in">
+        <span class="font-semibold text-primary-800">{{ 'pm.selected' | t: { n: selected().size } }}</span>
+        <span class="mx-1 h-4 w-px bg-primary-200"></span>
+        <button class="btn-ghost btn-sm" (click)="bulkActive(true)"><lucide-icon name="eye" [size]="14" /> {{ 'pm.activate' | t }}</button>
+        <button class="btn-ghost btn-sm" (click)="bulkActive(false)"><lucide-icon name="eye-off" [size]="14" /> {{ 'pm.deactivate' | t }}</button>
+        <button class="btn-ghost btn-sm text-red-600!" (click)="bulkDelete()"><lucide-icon name="trash-2" [size]="14" /> {{ 'common.delete' | t }}</button>
+        <button class="btn-ghost btn-sm ml-auto" (click)="clearSelection()"><lucide-icon name="x" [size]="14" /> {{ 'common.cancel' | t }}</button>
+      </div>
+    }
+
+    @if (paged().length) {
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-10"><input type="checkbox" class="h-4 w-4 rounded accent-primary-600" [checked]="allOnPageSelected()" (change)="togglePage()" aria-label="Select page" /></th>
+            <th>{{ 'pm.name' | t }}</th>
+            <th>{{ 'common.category' | t }}</th>
+            <th class="text-right">{{ 'common.price' | t }}</th>
+            <th class="text-right">{{ 'common.stock' | t }}</th>
+            <th>{{ 'common.status' | t }}</th>
+            <th class="text-right">{{ 'common.actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of paged(); track p.id) {
+            <tr [class.bg-primary-50/40]="selected().has(p.id)">
+              <td><input type="checkbox" class="h-4 w-4 rounded accent-primary-600" [checked]="selected().has(p.id)" (change)="toggle(p.id)" [attr.aria-label]="p.name" /></td>
+              <td>
+                <a [routerLink]="['/owner/products', p.id]" class="flex items-center gap-3">
+                  <app-product-image class="h-11 w-11 shrink-0 rounded-xl" [src]="p.imageUrl" [emoji]="p.emoji" [seed]="p.id" emojiSize="1.5rem" />
+                  <span class="min-w-0">
+                    <span class="block max-w-[260px] truncate font-semibold text-slate-800 hover:text-primary-700">{{ p | localName }}</span>
+                    <span class="font-mono text-xs text-slate-400">{{ p.sku }}</span>
+                  </span>
+                </a>
+              </td>
+              <td class="whitespace-nowrap text-slate-600">{{ categoryName(p.categoryId) }}</td>
+              <td class="text-right whitespace-nowrap">
+                <div class="font-semibold">{{ price(p) | inr }}</div>
+                @if (p.discountPct) { <div class="text-xs font-medium text-accent-600">{{ 'common.off' | t: { n: p.discountPct } }}</div> }
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <span class="font-semibold" [class]="p.stock <= 0 ? 'text-red-600' : p.stock <= p.minStock ? 'text-accent-600' : 'text-slate-800'">{{ p.stock }}</span>
+                <span class="text-xs text-slate-400"> {{ 'unit.' + p.unit | t }}</span>
+              </td>
+              <td>
+                <button role="switch" [attr.aria-checked]="p.active" (click)="toggleActive(p)"
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition"
+                        [class]="p.active ? 'bg-primary-600' : 'bg-slate-300'" [attr.aria-label]="'common.status' | t">
+                  <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition" [class]="p.active ? 'translate-x-5' : 'translate-x-0.5'"></span>
+                </button>
+              </td>
+              <td>
+                <div class="flex justify-end gap-1">
+                  <a [routerLink]="['/owner/products', p.id]" class="icon-btn h-8! w-8!" [attr.aria-label]="'common.view' | t"><lucide-icon name="eye" [size]="16" /></a>
+                  <a [routerLink]="['/owner/products', p.id, 'edit']" class="icon-btn h-8! w-8!" [attr.aria-label]="'common.edit' | t"><lucide-icon name="pencil" [size]="16" /></a>
+                  <button class="icon-btn h-8! w-8! hover:bg-red-50! hover:text-red-600!" (click)="remove(p)" [attr.aria-label]="'common.delete' | t"><lucide-icon name="trash-2" [size]="16" /></button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (all().length) {
+      <app-empty-state icon="search-x" [title]="'common.noResults' | t" [text]="'common.tryDifferent' | t" />
+    } @else {
+      <app-empty-state icon="package" [title]="'pm.empty' | t" [text]="'pm.emptyText' | t">
+        <a routerLink="/owner/products/new" class="btn-primary"><lucide-icon name="plus" [size]="16" /> {{ 'pm.add' | t }}</a>
+      </app-empty-state>
+    }
+
+    <app-pagination table-footer [(page)]="page" [pageSize]="pageSize" [total]="filtered().length" />
+  </app-data-table>
+</div>

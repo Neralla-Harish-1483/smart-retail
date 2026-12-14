@@ -1,0 +1,79 @@
+<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="page-title">{{ title() }}</h1>
+      <p class="page-subtitle">
+        {{ 'store.productsCount' | t: { n: filtered().length } }}
+        @if (q()) { · “{{ q() }}” }
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn-outline btn-sm lg:hidden" (click)="showFilters.set(!showFilters())">
+        <lucide-icon name="sliders-horizontal" [size]="14" /> {{ 'list.filters' | t }}
+      </button>
+      <select class="input w-auto! py-2! text-sm" [value]="sort()" (change)="setParam('sort', $any($event.target).value)" [attr.aria-label]="'list.sort' | t">
+        @for (s of sorts; track s.key) { <option [value]="s.key">{{ s.label | t }}</option> }
+      </select>
+      <div class="hidden rounded-xl border border-slate-200 bg-white p-0.5 sm:flex">
+        <button class="rounded-lg p-1.5 transition" [class]="view() === 'grid' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:bg-slate-100'"
+                (click)="view.set('grid')" [attr.aria-label]="'list.grid' | t"><lucide-icon name="layout-grid" [size]="17" /></button>
+        <button class="rounded-lg p-1.5 transition" [class]="view() === 'list' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:bg-slate-100'"
+                (click)="view.set('list')" [attr.aria-label]="'list.list' | t"><lucide-icon name="list" [size]="17" /></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category chips -->
+  <div class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar sm:mx-0 sm:px-0">
+    <button class="chip" [class.chip-active]="!category()" (click)="setParam('category', null)">{{ 'common.all' | t }}</button>
+    @for (c of categories(); track c.id) {
+      <button class="chip" [class.chip-active]="category() === c.id" (click)="setParam('category', c.id)">
+        <span>{{ c.emoji }}</span>{{ c | localName }}
+      </button>
+    }
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-[240px_1fr]">
+    <!-- Filters -->
+    <aside class="card h-fit space-y-6 p-5 lg:sticky lg:top-24 lg:block" [class.hidden]="!showFilters()">
+      <div>
+        <h3 class="mb-3 text-sm font-semibold text-slate-900">{{ 'list.price' | t }}</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" min="0" class="input py-2!" [placeholder]="'list.minPrice' | t" [value]="minPrice() ?? ''" (change)="priceInput('min', $event)" />
+          <input type="number" min="0" class="input py-2!" [placeholder]="'list.maxPrice' | t" [value]="maxPrice() ?? ''" (change)="priceInput('max', $event)" />
+        </div>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          @for (r of [[0, 50], [50, 150], [150, 500], [500, null]]; track $index) {
+            <button class="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-primary-50 hover:text-primary-700"
+                    (click)="setParams({ min: r[0], max: r[1] })">₹{{ r[0] }}{{ r[1] ? '–₹' + r[1] : '+' }}</button>
+          }
+        </div>
+      </div>
+      <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700">
+        <input type="checkbox" class="h-4 w-4 rounded accent-primary-600" [checked]="inStockOnly()" (change)="setParam('stock', $any($event.target).checked ? 1 : null)" />
+        {{ 'list.inStockOnly' | t }}
+      </label>
+      @if (hasFilters()) {
+        <button class="btn-ghost btn-sm w-full" (click)="clear()"><lucide-icon name="x" [size]="14" /> {{ 'common.clearFilters' | t }}</button>
+      }
+    </aside>
+
+    <!-- Results -->
+    <section>
+      @if (paged().length) {
+        <div class="grid gap-3 sm:gap-4" [class]="view() === 'grid' ? 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 xl:grid-cols-2'">
+          @for (p of paged(); track p.id) {
+            <app-product-card [product]="p" [shopId]="ctx.shopId()" [layout]="view()" />
+          }
+        </div>
+        <div class="mt-6"><app-pagination [(page)]="page" [pageSize]="pageSize" [total]="filtered().length" /></div>
+      } @else {
+        <div class="card">
+          <app-empty-state icon="search-x" [title]="'common.noResults' | t" [text]="'common.tryDifferent' | t">
+            <button class="btn-primary" (click)="clear()">{{ 'common.clearFilters' | t }}</button>
+          </app-empty-state>
+        </div>
+      }
+    </section>
+  </div>
+</div>
