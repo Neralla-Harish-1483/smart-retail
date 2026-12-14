@@ -39,10 +39,15 @@ jobs:
         working-directory: frontend
         run: npm run build -- --base-href /smart-retail/
 
+      # SPA fallback: GitHub Pages serves 404.html for unknown paths,
+      # so deep links like /smart-retail/cart load the Angular app.
+      - name: Add SPA fallback
+        run: cp frontend/dist/frontend/browser/index.html frontend/dist/frontend/browser/404.html
+
       - name: Upload build artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend/dist/frontend
+          path: frontend/dist/frontend/browser
 
   deploy:
     environment:
